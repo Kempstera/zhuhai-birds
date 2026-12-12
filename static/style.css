@@ -1453,3 +1453,181 @@ a.hero-tag:hover .ht-txt{color:var(--clay)}
   color:rgba(245,241,231,.62);transition:color .3s;
 }
 .quiz-hint.played{color:rgba(197,122,69,.85)}
+
+/* ===========================================================
+   本月鸟况（月度专栏）
+   -----------------------------------------------------------
+   和首页「本月精选」刻意长得不一样：那边是图片墙，这边是
+   变化表、地点表、名单——同一批数据，回答的是另一个问题。
+   =========================================================== */
+.mon-wrap{padding-bottom:80px}
+.mon-head h1{font-size:clamp(2.6rem,7vw,4.4rem);letter-spacing:.16em;line-height:1.1}
+
+.mon-stats{
+  list-style:none;display:flex;flex-wrap:wrap;gap:12px 46px;
+  margin:36px 0 0;padding:24px 0 0;border-top:1px solid var(--line);
+}
+.mon-stats li{display:flex;align-items:baseline;gap:9px}
+.mon-stats b{font-family:var(--latin);font-size:30px;font-weight:400;line-height:1;color:var(--forest)}
+.mon-stats span{font-size:12px;letter-spacing:.1em;color:var(--ink-3)}
+
+/* 本月手记：整页唯一一段「人写的」内容，给它版面 */
+.mon-note{
+  display:grid;grid-template-columns:118px minmax(0,1fr);gap:34px;
+  /* 只留上边框：下一个区块自带 border-top，两边都给就成了两条平行线。 */
+  padding:34px 0 38px;border-top:1px solid var(--line);
+}
+.mon-note-k{
+  margin:7px 0 0;font-family:var(--latin);font-size:10.5px;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--clay);line-height:1.6;
+}
+.mon-note-t{margin:0;font-size:17.5px;line-height:2.05;color:var(--ink-2);max-width:40em}
+@media(max-width:720px){
+  .mon-note{grid-template-columns:1fr;gap:12px;padding:28px 0 30px}
+  .mon-note-t{font-size:16px;line-height:1.95}
+}
+
+.mon-sec{padding:54px 0 0}
+.mon-sec-h{
+  display:flex;align-items:baseline;justify-content:space-between;gap:20px;
+  border-top:1px solid var(--line);padding-top:26px;
+}
+.mon-sec-h h2{font-size:22px;letter-spacing:.1em;margin:0}
+.mon-sec-h .latin{
+  font-family:var(--latin);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--ink-4);white-space:nowrap;
+}
+.mon-sec-sub{margin:14px 0 0;font-size:13.5px;color:var(--ink-3);line-height:1.85;max-width:36em}
+
+/* 刚到 / 要走：两格，auto-fit 而不是写死两列——某一格为空时只剩一句话，
+   写死两列会让它被拉成和旁边一样高，中间空一大片，看着像坏了。 */
+.mon-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(262px,1fr));gap:16px;margin-top:26px}
+.mon-box{
+  align-self:start;padding:24px 24px 20px;
+  background:var(--paper-2);border:1px solid var(--line-2);border-radius:var(--r-s);
+}
+.mon-box h3{display:flex;align-items:baseline;gap:10px;margin:0;font-size:16px;letter-spacing:.08em}
+.mon-box h3 i{font-family:var(--latin);font-style:normal;font-size:25px;line-height:1;color:var(--clay)}
+/* 整格同一种居留型时，类型标签写在标题旁，不在每条名字后面重复 */
+.mon-box h3 u{
+  text-decoration:none;font-size:11px;letter-spacing:.08em;color:var(--ink-4);
+  border-left:1px solid var(--line);padding-left:10px;margin-left:2px;
+}
+.mon-box-note{margin:9px 0 0;font-size:12.5px;color:var(--ink-4);line-height:1.7}
+.mon-names{list-style:none;margin:15px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:9px 18px}
+.mon-names li a{
+  display:inline-flex;align-items:baseline;gap:7px;font-size:14px;letter-spacing:.04em;
+  color:var(--ink-2);border-bottom:1px solid var(--line);padding-bottom:2px;
+  transition:color .25s,border-color .25s;
+}
+.mon-names li a:hover{color:var(--clay);border-bottom-color:var(--clay)}
+.mon-names ruby.rb rt{font-size:9px}
+.mon-names em{font-style:normal;font-size:10.5px;letter-spacing:.04em;color:var(--ink-4);white-space:nowrap}
+.mon-none{margin:15px 0 0;font-size:13px;color:var(--ink-4);line-height:1.8}
+/* 名单没动的月份：一块，不留两格空白 */
+.mon-flow--calm{grid-template-columns:minmax(0,1fr)}
+.mon-flow--calm .is-calm{background:var(--paper-2);border-style:dashed}
+.mon-flow--calm .mon-box-note{margin-top:10px;font-size:13.5px;color:var(--ink-3);line-height:1.85}
+
+/* 观鸟点 */
+.mon-spots{
+  list-style:none;margin:26px 0 0;padding:0;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:14px;
+}
+.mon-spot{
+  padding:20px 20px 16px;background:var(--paper-2);
+  border:1px solid var(--line-2);border-radius:var(--r-s);
+  transition:border-color .3s var(--ease),background .3s var(--ease),transform .3s var(--ease);
+}
+.mon-spot:hover{border-color:var(--line);background:#fff;transform:translateY(-2px)}
+.ms-no{font-family:var(--latin);font-size:10.5px;letter-spacing:.16em;color:var(--clay)}
+.mon-spot h3{font-size:16px;letter-spacing:.05em;margin:9px 0 6px}
+.ms-meta{margin:0;font-size:11.5px;letter-spacing:.04em;color:var(--moss)}
+.ms-birds{margin:13px 0 0;display:flex;flex-wrap:wrap;gap:12px 14px;line-height:1.5}
+.ms-birds a{font-size:11.5px;color:var(--ink-4);border-bottom:1px solid var(--line-2);padding-bottom:1px}
+.ms-birds a.on{color:var(--ink-2);border-bottom-color:var(--line)}
+.ms-birds a:hover{color:var(--clay);border-bottom-color:var(--clay)}
+.ms-birds ruby.rb{padding:0 .06em}
+.ms-birds ruby.rb rt{font-size:8.5px;color:var(--ink-4);letter-spacing:0}
+.ms-season{margin:13px 0 0;font-size:11px;letter-spacing:.04em;color:var(--clay)}
+
+/* 只在此时：名单行，不是卡片墙 */
+.mon-list{list-style:none;margin:26px 0 0;padding:0;border-top:1px solid var(--line-2)}
+.mon-list li{border-bottom:1px solid var(--line-2)}
+.mon-list li>a{
+  display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:18px;align-items:center;
+  padding:12px 6px;transition:background .25s;
+}
+.mon-list li>a:hover{background:var(--paper-2)}
+.ml-thumb{width:56px;height:56px;border-radius:var(--r-s);overflow:hidden;background:var(--paper-3);display:block}
+.ml-thumb img{width:100%;height:100%;object-fit:cover}
+.ml-body{display:grid;gap:3px;min-width:0}
+.ml-name{display:flex;align-items:baseline;gap:10px;font-size:16.5px;letter-spacing:.05em}
+.ml-name ruby.rb rt{font-size:9px}
+.ml-name i{font-family:var(--latin);font-style:italic;font-size:11.5px;color:var(--ink-4);letter-spacing:0;white-space:nowrap}
+.ml-tag{
+  font-size:12.5px;color:var(--ink-3);line-height:1.6;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.ml-meta{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--ink-3);white-space:nowrap}
+@media(max-width:640px){
+  .mon-list li>a{grid-template-columns:44px minmax(0,1fr);gap:12px 12px}
+  .ml-thumb{width:44px;height:44px}
+  .ml-meta{grid-column:2;justify-content:flex-start}
+  .ml-tag{white-space:normal}
+  .ml-name{flex-wrap:wrap;gap:2px 8px}
+}
+
+/* 整年都在：一条条名字，不做卡片 */
+.mon-chips{margin:20px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.mon-chips a{
+  font-size:12.5px;color:var(--ink-2);padding:5px 12px 6px;
+  background:var(--paper-2);border:1px solid var(--line-2);border-radius:100px;
+  transition:border-color .25s,color .25s,background .25s;
+}
+.mon-chips a:hover{border-color:var(--clay);color:var(--clay);background:#fff}
+.mon-chips ruby.rb{padding:0 .06em}
+.mon-chips ruby.rb rt{font-size:8.5px;color:var(--ink-4);letter-spacing:0}
+
+/* 翻期 */
+.mon-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  margin:62px 0 0;padding:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+}
+.mon-foot a{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;letter-spacing:.06em;color:var(--ink-2)}
+.mon-foot a:hover{color:var(--clay)}
+.mon-foot svg{width:15px;height:15px}
+.mon-foot .mf-all{
+  font-family:var(--latin);font-size:10.5px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--ink-4);
+}
+.mon-foot .mf-all:hover{color:var(--clay)}
+
+.mon-src{margin:24px 0 0;font-size:11.5px;color:var(--ink-4);line-height:1.9;max-width:54em}
+
+/* 索引页的 12 格 */
+/* 12 格正好排成 3 行 × 4 列：下限给到 246px，1280 宽度下不会挤成 5 列 2 行。 */
+.mon-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(246px,1fr));gap:14px}
+.mon-card{
+  display:block;height:100%;padding:22px 20px 18px;
+  background:var(--paper-2);border:1px solid var(--line-2);border-radius:var(--r-s);
+  transition:transform .3s var(--ease),box-shadow .3s var(--ease),border-color .3s var(--ease),background .3s;
+}
+.mon-card:hover{transform:translateY(-4px);box-shadow:var(--sh-1);border-color:var(--line);background:#fff}
+.mc-m{font-family:var(--latin);font-size:10.5px;letter-spacing:.2em;color:var(--clay)}
+.mon-card h2{font-size:21px;letter-spacing:.12em;margin:9px 0 7px;display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.mon-card h2 em{
+  font-style:normal;font-size:9.5px;letter-spacing:.1em;padding:3px 6px;border-radius:3px;
+  background:var(--clay);color:#fff;line-height:1.4;
+}
+.mc-meta{margin:0;font-size:11.5px;color:var(--ink-3);letter-spacing:.04em}
+.mc-birds{margin:11px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.75}
+.mon-card.is-cur{border-color:var(--clay);background:#fff}
+
+/* 首页「本月精选」里通往当期专栏的链接 */
+.mon-go{
+  display:inline-block;margin-top:4px;font-size:13.5px;letter-spacing:.04em;
+  color:var(--clay);border-bottom:1px solid rgba(162,78,36,.32);
+  transition:border-color .25s;
+}
+.mon-go:hover{border-bottom-color:var(--clay)}

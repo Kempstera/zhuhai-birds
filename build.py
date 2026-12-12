@@ -584,6 +584,85 @@ def build_quiz(views, root, month):
     return questions
 
 
+# ---------------------------------------------------------------- 本月鸟况（月度专栏）
+#
+# 为什么地址是 /monthly/03/ 而不是 /monthly/2026-03/：
+# 珠海的鸟按年循环，今年三月的名单和明年三月几乎一样。按月做地址，一年之后
+# 同一个页面只是内容微调；按年做地址，每年会凭空多出 12 个内容几乎相同的页面，
+# 那才是真正的薄内容。目录固定 12 格，年份只写在页脚的年份里。
+
+MON_LONG = ["", "一月", "二月", "三月", "四月", "五月", "六月",
+            "七月", "八月", "九月", "十月", "十一月", "十二月"]
+MON_FULL_EN = ["", "January", "February", "March", "April", "May", "June", "July",
+               "August", "September", "October", "November", "December"]
+
+
+def mon_name(m, lang):
+    return MON_FULL_EN[m] if lang == "en" else MON_LONG[m]
+
+
+def _mon_has(sp, m):
+    """这一种鸟在这个月是否在名单上。缺 months 字段的当成全年可见。"""
+    mo = sp.get("months")
+    if not mo:
+        return True
+    return m in mo
+
+
+def month_facts(species, m):
+    """一个月的名单：在册 / 整年都在 / 候鸟 / 刚到 / 要走的。
+
+    「刚到」「要走」只算候鸟。留鸟的 months 是 12 个月，前后两个月都成立，
+    算进来恒为 0——但万一日后有人给某种留鸟写了 1–11 月，这两栏就会凭空多
+    出一堆「刚到」，逻辑上说不通，所以这里显式排除。
+
+    判定「刚到一个月的鸟」用的是「上个月不在名单上」，不是「居留型写着冬候鸟」：
+    两者在数据里并不总是一致（比如「留鸟 / 部分越冬」这种混合型），而读者关心的
+    是名单变没变，不是分类学。
+    """
+    pv = 12 if m == 1 else m - 1
+    nx = 1 if m == 12 else m + 1
+    here = [sp for sp in species if _mon_has(sp, m)]
+    year = [sp for sp in here if len(sp.get("months") or []) == 12]
+    seas = [sp for sp in here if len(sp.get("months") or []) != 12]
+    new = [sp for sp in seas if not _mon_has(sp, pv)]
+    gone = [sp for sp in seas if not _mon_has(sp, nx)]
+    return dict(here=here, year=year, seas=seas, new=new, gone=gone)
+
+
+def next_change(species, m):
+    """下一次名单会发生变动的月份。给「这个月什么都没变」的月份一句确切的话，
+    而不是让人对着两格空白自己猜。找不到（理论上不会）返回 0。"""
+    for k in range(1, 13):
+        mm = (m - 1 + k) % 12 + 1
+        f = month_facts(species, mm)
+        if f["new"] or f["gone"]:
+            return mm
+    return 0
+
+
+def mon_cover(here, m, prev_m):
+    """这个月的封面鸟 + 分享图用哪只。
+
+    优先「本月新到」的：封面换的是月份，不是物种，所以封面鸟最好也换。
+    同一个月里再按保护级别、遇见率排——一级优先，然后极常见优先。
+    只挑有图的：分享卡片没图等于白做。
+    """
+    def key(sp):
+        prot = 0 if "一级" in (sp.get("protect") or "") else (
+            1 if "二级" in (sp.get("protect") or "") else 2)
+        arriv = 0 if (len(sp.get("months") or []) != 12 and not _mon_has(sp, prev_m)) else 1
+        # 同一级别里选「在本地待得最久」的那只当封面：它更能代表这个月，
+        # 也避免一级保护有两三种时，封面永远按汉字编码顺序落到同一只身上。
+        return (arriv, prot, sp.get("rank", 9),
+                -len(sp.get("months") or []), sp["zh"])
+
+    cand = [sp for sp in here if sp.get("img")]
+    if not cand:
+        cand = here
+    return sorted(cand, key=key)[0] if cand else None
+
+
 def main():
     species, assets = load()
     slugs = {s["slug"] for s in species}
@@ -602,7 +681,10 @@ def main():
         sp["pclass"] = pclass(sp["protect"])
 
     ui, vocab, sen = load_i18n()
+    # 月度专栏的逐月手记：正片内容是它，其余都是数据算出来的。
+    mtxt = json.load(open(os.path.join(I18N_DIR, "monthly.json"), encoding="utf-8"))
     zh2en = {s["zh"]: s["en"] for s in species}
+    zh2slug = {s["zh"]: s["slug"] for s in species}
     PY = {s["zh"]: s.get("py", "") for s in species}
 
     env = Environment(
@@ -620,10 +702,16 @@ def main():
 
     clean_dist()
     for d in ("bird", "zh/bird", "assets/img", "assets/audio", "assets/og", "static",
-              "board", "zh/board", "visits"):
+              "board", "zh/board", "visits", "monthly", "zh/monthly"):
         p = os.path.join(DIST, d)
         if not os.path.isdir(p):
             os.makedirs(p)
+    # 专栏的 12 期目录（两种语言各一套），每期一个 index.html
+    for _sub in ("monthly", "zh/monthly"):
+        for _m in range(1, 13):
+            p = os.path.join(DIST, _sub, "%02d" % _m)
+            if not os.path.isdir(p):
+                os.makedirs(p)
 
     for f in os.listdir(os.path.join(ROOT, "static")):
         src_p = os.path.join(ROOT, "static", f)
@@ -671,10 +759,14 @@ def main():
         for s in spots_src:
             items = []
             for b in s["birds"]:
+                # slug 带上：月度专栏要按「这个点记录过的鸟里有几只本月在」排序，
+                # 只有中文名对不上 months 数据。
                 if en:
-                    items.append({"name": zh2en.get(b, b), "is_en": True})
+                    items.append({"name": zh2en.get(b, b), "is_en": True,
+                                  "slug": zh2slug.get(b)})
                 else:
-                    items.append({"name": b, "zh": b, "py": PY.get(b, ""), "is_en": False})
+                    items.append({"name": b, "zh": b, "py": PY.get(b, ""),
+                                  "is_en": False, "slug": zh2slug.get(b)})
             spots.append(dict(s, bird_items=items))
 
         common = dict(T=T, hl=hl, lang=lang, total=len(views),
@@ -769,6 +861,9 @@ def main():
             hero_pool=Markup(hero_json), hero_day=today_.toordinal(),
             mon=(datetime.date(2000, today_.month, 1).strftime('%B') if en else today_.month),
             n_seasonal=n_seasonal,
+            # 首页那块「本月精选」其实就是专栏的引子，给它一条通往当期页的线，
+            # 免得手机上（导航链接在 880px 以下被隐藏）只能从页脚找到专栏。
+            mon_href=pr_i + "monthly/%02d/" % today_.month,
             # 第一题直接渲染进 HTML：禁 JS 的访客和爬虫也有内容可看，
             # 而且不会先闪一个空面板再被脚本填满。
             quiz=Markup(json.dumps(quiz_qs, ensure_ascii=False, separators=(",", ":"))
@@ -863,6 +958,230 @@ def main():
             og=DEFAULT_OG, ogw=OG_W, ogh=OG_H)
         open(os.path.join(base, "guide.html"), "w").write(html)
 
+        # ---- 本月鸟况（月度专栏）：12 期 + 一个索引 ----
+        # 这一块和首页「本月精选」的分工：首页回答「今天先认哪 12 只」，
+        # 栏目回答「这个月名单变了什么、该去哪个点」。所以这里刻意不放 12 张卡片
+        # 的图片墙，而是「变化 / 地点 / 只在此时」三段——同一批数据，不同的问法。
+        n12 = {sp["slug"]: len(sp.get("months") or []) == 12 for sp in species}
+        mon_facts = {m: month_facts(species, m) for m in range(1, 13)}
+        mon_pub = {}                       # {m: 这一期最近一次发布的日期}，供 RSS 用
+
+        def vlist(lst):
+            """按 views 的顺序（遇见率→类群→名称）排，中英文一致。"""
+            return sorted((by[x["slug"]] for x in lst), key=lambda v: order[v["slug"]])
+
+        # 先算一遍每期的「代表鸟」，索引页要用
+        mon_reps = {}
+        prev_reps = None
+        for m in range(1, 13):
+            f = mon_facts[m]
+            # 预览取「只在此时」的名单，用月份做种子里轮转三个。
+            # 不轮转的话 5—8 月的候鸟名单本来就一模一样，四张卡会显示成同样的
+            # 三个人名，看着像生成错了——而事实是这四个月真的就是那五只。
+            cands = vlist(f["seas"]) or vlist(f["here"])
+            reps = []
+            if cands:
+                off = _seed("monrep", m) % len(cands)
+                rot = cands[off:] + cands[:off]
+                reps = [v["slug"] for v in rot[:3]]
+            # 撞上上个月的三个人名时往后挪一格：连续两张一模一样的卡最刺眼。
+            if reps and reps == prev_reps and len(cands) > 3:
+                off = (off + 1) % len(cands)
+                rot = cands[off:] + cands[:off]
+                reps = [v["slug"] for v in rot[:3]]
+            prev_reps = reps
+            for v in vlist(f["here"]):        # 万一不满三个，用整月名单补齐
+                if len(reps) >= 3:
+                    break
+                if v["slug"] not in reps:
+                    reps.append(v["slug"])
+            mon_reps[m] = reps
+
+        for m in range(1, 13):
+            f = mon_facts[m]
+            pv = 12 if m == 1 else m - 1
+            nx = 1 if m == 12 else m + 1
+            mname = mon_name(m, lang)
+            seq = vlist(f["seas"])
+            year_list = vlist(f["year"])
+            # 模板里必须用本地化之后的视图（make_view 的产物），不能用 month_facts
+            # 返回的原始 species：原始数据只有中文名，英文页会漏出「黑腹滨鹬」。
+            new_list = vlist(f["new"])
+            gone_list = vlist(f["gone"])
+            cover = mon_cover(f["here"], m, pv)
+            cover_v = by.get(cover["slug"]) if cover else None
+
+            # 观鸟点：这个点记录过的鸟里有几只本月在。按这个比例排，
+            # 是在提示「哪个点正当时」，不是在给保护区排名。
+            hs = {x["slug"] for x in f["here"]}
+            spot_rows = []
+            for s in spots:
+                # 键名不能叫 items：Jinja 里 s.items 会先命中 dict.items 这个方法。
+                items = [b for b in s["bird_items"] if b.get("slug")]
+                pres = [b for b in items if b["slug"] in hs]
+                for b in items:
+                    b["here"] = b["slug"] in hs
+                spot_rows.append(dict(
+                    s, bird_items=items, n_pres=len(pres), n_all=len(items),
+                    n_seas=sum(1 for b in pres if not n12[b["slug"]])))
+            # 先按「本月能遇到的候鸟数」排，再看「有多少种在册」。
+            # 只按在册数排会把居民区公园排到最前面——十二月它 6 只全在，但那 6 只
+            # 每个月都在，读者跑一趟什么也没多看到。候鸟多的点才是「这个月」的理由。
+            spot_rows.sort(key=lambda s: (-s["n_seas"], -s["n_pres"], s["no"]))
+
+            # 同一格里如果全是同一种居留型（十月刚到的那 12 只全是冬候鸟），
+            # 逐条重复写十二遍「冬候鸟」是噪音——升到标题旁写一次。
+            def _res(lst):
+                return sorted({by[x["slug"]]["residency"] for x in lst})
+
+            f["new_res"] = _res(f["new"])
+            f["gone_res"] = _res(f["gone"])
+
+            nd = next_change(species, m)
+            settled = "" if (f["new"] or f["gone"]) else (
+                T["mon"]["settled"] % mon_name(nd or m, lang))
+
+            zh_path = "/zh/monthly/%02d/" % m
+            en_path = "/monthly/%02d/" % m
+            path = en_path if en else zh_path
+            desc = T["mon"]["desc"] % (mname, len(f["here"]), len(f["seas"]))
+            og = cover_v["og_image"] if cover_v else DEFAULT_OG
+            # 这一期最近一次真正「发布」的日期：本月及以前的月份算今年，
+            # 还没到的月份算去年。RSS 的 pubDate 必须是一个过去的时间。
+            yr = today_.year if m <= today_.month else today_.year - 1
+            mon_pub[m] = datetime.date(yr, m, 1)
+
+            m_jld = jld({
+                "@context": "https://schema.org",
+                "@graph": [
+                    {"@type": "Article", "@id": page_url(path) + "#article",
+                     "headline": ("What's about in %s" % mname) if en
+                                 else ("%s的珠海鸟况" % mname),
+                     "description": desc, "url": page_url(path),
+                     "image": og, "inLanguage": hl,
+                     "datePublished": mon_pub[m].isoformat(),
+                     "dateModified": mon_pub[m].isoformat(),
+                     "isPartOf": {"@id": SITE + "/#website"},
+                     "publisher": {"@type": "Organization", "name": T["brand"],
+                                   "url": SITE + "/"},
+                     "about": [{"@type": "Taxon", "name": v["name"],
+                                "scientificName": v["sci"],
+                                "url": page_url("/bird/%s.html" % v["slug"] if en
+                                                else "/zh/bird/%s.html" % v["slug"])}
+                               for v in seq[:12]]},
+                    {"@type": "BreadcrumbList", "itemListElement": [
+                        {"@type": "ListItem", "position": 1,
+                         "name": T["brand"], "item": SITE + ("/" if en else "/zh/")},
+                        {"@type": "ListItem", "position": 2,
+                         "name": T["mon"]["index_h1"].replace("<em>", "").replace("</em>", ""),
+                         "item": SITE + ("/monthly/" if en else "/zh/monthly/")},
+                        {"@type": "ListItem", "position": 3,
+                         "name": mname, "item": page_url(path)}]},
+                ],
+            })
+
+            # 资源前缀不能复用 root_d：那一套是给 /zh/bird/x.html（两层）用的，
+            # 专栏每期在 /zh/monthly/09/ 是三层，往上要退三级才到站点根。
+            m_root = "../../" if en else "../../../"
+            html = env.get_template("monthly.html").render(
+                **common, root=m_root, pr="../../", nav="monthly",
+                mon=m, mon_name=mname,
+                text=mtxt[lang][str(m)],
+                f=f, seq=seq, year_list=year_list, settled=settled,
+                new_list=new_list, gone_list=gone_list,
+                n_here=len(f["here"]), n_year=len(f["year"]), n_seas=len(f["seas"]),
+                spots=spot_rows, cover=cover_v,
+                prev_m=pv, next_m=nx,
+                prev_name=mon_name(pv, lang), next_name=mon_name(nx, lang),
+                page_title=T["mon"]["title"] % mname, page_desc=desc,
+                canon=page_url(path),
+                zh_url=page_url(zh_path), en_url=page_url(en_path),
+                alt_url=("../../zh/monthly/%02d/index.html" % m) if en
+                        else ("../../../monthly/%02d/index.html" % m),
+                og=og, ogw=OG_W, ogh=OG_H, jsonld=m_jld,
+                feed=SITE + ("/monthly/feed.xml" if en else "/zh/monthly/feed.xml"),
+                feed_title=T["mon"]["feed_title"])
+            open(os.path.join(base, "monthly", "%02d" % m, "index.html"), "w").write(html)
+
+        # ---- 本月鸟况 · 索引 ----
+        mon_cards = []
+        for m in range(1, 13):
+            f = mon_facts[m]
+            mon_cards.append(dict(
+                mon=m, name=mon_name(m, lang), href="%02d/" % m,
+                n_here=len(f["here"]), n_seas=len(f["seas"]),
+                reps=[by[s] for s in mon_reps[m]],
+                cur=(m == today_.month)))
+        mpath = "/monthly/" if en else "/zh/monthly/"
+        idx_jld2 = jld({
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "url": page_url(mpath),
+            "name": T["mon"]["index_title"].split("|")[0].strip(),
+            "description": T["mon"]["index_desc"], "inLanguage": hl,
+            "isPartOf": {"@id": SITE + "/#website"},
+            "hasPart": [{"@type": "Article", "name": c["name"],
+                         "url": page_url(mpath + "%02d/" % c["mon"])}
+                        for c in mon_cards],
+        })
+        # 索引页在 /monthly/（英文两层）与 /zh/monthly/（中文两层），
+        # 资源前缀两种语言都是往上两级。
+        html = env.get_template("monthly_index.html").render(
+            # pr 不能用 pr_i（那是首页与 404 用的空串，只在自己那一层才对）：
+            # 索引页比语言根目录深一层，两种语言都要退一级。
+            **common, root="../../" if not en else "../", pr="../", nav="monthly",
+            cards=mon_cards,
+            page_title=T["mon"]["index_title"], page_desc=T["mon"]["index_desc"],
+            canon=page_url(mpath),
+            zh_url=page_url("/zh/monthly/"), en_url=page_url("/monthly/"),
+            alt_url=("../zh/monthly/index.html" if en else "../../monthly/index.html"),
+            og=DEFAULT_OG, ogw=OG_W, ogh=OG_H, jsonld=idx_jld2,
+            feed=SITE + ("/monthly/feed.xml" if en else "/zh/monthly/feed.xml"),
+            feed_title=T["mon"]["feed_title"])
+        open(os.path.join(base, "monthly", "index.html"), "w").write(html)
+
+        # ---- 专栏 RSS：一期一条，pubDate 用该月最近一次发布的 1 日 ----
+        items = []
+        for m in range(12, 0, -1):
+            f = mon_facts[m]
+            # 逆序写进 items 会被 feed 读者当成时间倒序，但 pubDate 只跟月份走，
+            # 所以这里按日期从新到旧排一次，保证订阅器里顺序正常。
+            items.append((mon_pub[m], m, f))
+        items.sort(key=lambda t: t[0], reverse=True)
+        xml_items = []
+        for pub, m, f in items:
+            mname = mon_name(m, lang)
+            url = page_url(mpath + "%02d/" % m)
+            cov = next((x for x in (by[s] for s in mon_reps[m]) if x), None)
+            body = mtxt[lang][str(m)]
+            xml_items.append(
+                "  <item>\n"
+                "    <title>%s</title>\n"
+                "    <link>%s</link>\n"
+                "    <guid isPermaLink=\"true\">%s</guid>\n"
+                "    <pubDate>%s</pubDate>\n"
+                "    <description>%s</description>\n"
+                "  </item>" % (
+                    _x("%s · %s" % (mname, T["mon"]["flow_h"])), url, url,
+                    _rfc822(pub), _x(body)))
+        feed = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n'
+            "<channel>\n"
+            "  <title>%s</title>\n"
+            "  <link>%s</link>\n"
+            "  <description>%s</description>\n"
+            "  <language>%s</language>\n"
+            "  <atom:link href=\"%s\" rel=\"self\" type=\"application/rss+xml\"/>\n"
+            "%s\n"
+            "</channel>\n"
+            "</rss>\n" % (
+                _x(T["mon"]["index_title"]), page_url(mpath),
+                _x(T["mon"]["index_desc"]), hl,
+                SITE + ("/monthly/feed.xml" if en else "/zh/monthly/feed.xml"),
+                "\n".join(xml_items)))
+        open(os.path.join(base, "monthly", "feed.xml"), "w").write(feed)
+
         # ---- 留言板 ----
         bpath = "/board/" if en else "/zh/board/"
         html = env.get_template("board.html").render(
@@ -922,9 +1241,12 @@ def main():
         "/assets/audio/*\n"
         "  Cache-Control: public, max-age=604800\n")
     pairs = [("/zh/", "/"), ("/zh/species.html", "/species.html"),
-             ("/zh/guide.html", "/guide.html")]
+             ("/zh/guide.html", "/guide.html"),
+             # 目录型地址原样写（不带 .html），page_url 不会动它
+             ("/zh/monthly/", "/monthly/")]
     if sb_on:
         pairs.append(("/zh/board/", "/board/"))
+    pairs += [("/zh/monthly/%02d/" % m, "/monthly/%02d/" % m) for m in range(1, 13)]
     pairs += [("/zh/bird/%s.html" % s["slug"], "/bird/%s.html" % s["slug"]) for s in species]
     # sitemap 里每条 URL 只写 <loc>，别的一概不写。
     #

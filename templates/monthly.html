@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block head %}
+{{ m.head(page_title, page_desc, og, root, canon, zh_url, en_url, hl, T.brand,
+          ogw, ogh, jsonld, feed, feed_title) }}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-head mon-head">
+  <div class="wrap">
+    <p class="eyebrow">{{ T.mon.eyebrow }}</p>
+    <h1>{{ mon_name }}</h1>
+    <p class="lede">{{ T.mon.lede|format(mon_name, n_here, n_year, n_seas) }}</p>
+    <ul class="mon-stats">
+      <li><b>{{ n_here }}</b><span>{{ T.mon.stat[0] }}</span></li>
+      <li><b>{{ n_seas }}</b><span>{{ T.mon.stat[1] }}</span></li>
+      <li><b>{{ spots|length }}</b><span>{{ T.mon.stat[2] }}</span></li>
+    </ul>
+  </div>
+</section>
+
+<div class="wrap mon-wrap">
+
+  <!-- ============ 本月手记 ============ -->
+  <section class="mon-note">
+    <p class="mon-note-k">{{ T.mon.note_h }}</p>
+    <p class="mon-note-t">{{ text }}</p>
+  </section>
+
+  <!-- ============ 这个月的变化 ============ -->
+  <section class="mon-sec" id="change">
+    <div class="mon-sec-h">
+      <h2>{{ T.mon.flow_h }}</h2>
+      <span class="latin">{{ T.mon.flow_latin }}</span>
+    </div>
+    <div class="mon-flow{% if not new_list and not gone_list %} mon-flow--calm{% endif %}">
+      {% if new_list or gone_list %}
+      <div class="mon-box">
+        <h3>{{ T.mon.new_h }}<i>{{ new_list|length }}</i>{% if f.new_res|length == 1 %}<u>{{ f.new_res[0] }}</u>{% endif %}</h3>
+        {% if new_list %}
+        <p class="mon-box-note">{{ T.mon.new_note }}</p>
+        <ul class="mon-names">
+          {% for v in new_list %}
+          <li><a href="{{ pr }}bird/{{ v.slug }}.html">{{ nm(v) }}{% if f.new_res|length > 1 %}<em>{{ v.residency }}</em>{% endif %}</a></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="mon-none">{{ T.mon.new_none }}</p>
+        {% endif %}
+      </div>
+      <div class="mon-box">
+        <h3>{{ T.mon.gone_h }}<i>{{ gone_list|length }}</i>{% if f.gone_res|length == 1 %}<u>{{ f.gone_res[0] }}</u>{% endif %}</h3>
+        {% if gone_list %}
+        <p class="mon-box-note">{{ T.mon.gone_note }}</p>
+        <ul class="mon-names">
+          {% for v in gone_list %}
+          <li><a href="{{ pr }}bird/{{ v.slug }}.html">{{ nm(v) }}{% if f.gone_res|length > 1 %}<em>{{ v.residency }}</em>{% endif %}</a></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="mon-none">{{ T.mon.gone_none }}</p>
+        {% endif %}
+      </div>
+      {% else %}
+      {# 一年里有七个月名单完全不动（1、2、5—8、12 月）。这时候摆两个各写一句
+         「没有」的空框，看起来像页面坏了；改成一块，把「下一次变动在几月」讲清楚。 #}
+      <div class="mon-box is-calm">
+        <h3>{{ T.mon.calm_h }}</h3>
+        <p class="mon-box-note">{{ settled }}</p>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- ============ 去哪儿 ============ -->
+  <section class="mon-sec" id="where">
+    <div class="mon-sec-h">
+      <h2>{{ T.mon.where_h }}</h2>
+      <span class="latin">{{ T.mon.where_latin }}</span>
+    </div>
+    <p class="mon-sec-sub">{{ T.mon.where_note }}</p>
+    <ul class="mon-spots">
+      {% for s in spots %}
+      <li class="mon-spot">
+        <span class="ms-no">{{ s.no }} / {{ s.area }}</span>
+        <h3>{{ s.name }}</h3>
+        <p class="ms-meta">
+          {%- if s.n_pres == s.n_all %}{{ T.mon.where_full }}{% else %}{{ T.mon.where_meta|format(s.n_pres, s.n_all) }}{% endif -%}
+          {%- if s.n_seas %} · {{ T.mon.where_season|format(s.n_seas) }}{% endif -%}
+        </p>
+        <p class="ms-birds">
+          {% for b in s.bird_items %}<a href="{{ pr }}bird/{{ b.slug }}.html"{% if b.here %} class="on"{% endif %}>{{ nm(b) }}</a>{% endfor %}
+        </p>
+        <p class="ms-season">{{ s.season }}</p>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <!-- ============ 只在此时 ============ -->
+  <section class="mon-sec" id="only">
+    <div class="mon-sec-h">
+      <h2>{{ T.mon.only_h|format(n_seas) }}</h2>
+      <span class="latin">{{ T.mon.only_latin }}</span>
+    </div>
+    <p class="mon-sec-sub">{{ T.mon.only_note|format(n_seas) }}</p>
+    <ul class="mon-list">
+      {% for v in seq %}
+      <li>
+        <a href="{{ pr }}bird/{{ v.slug }}.html">
+          <span class="ml-thumb">
+            {% if v.img %}<img src="{{ root }}assets/img/{{ v.img.card }}" alt="" loading="lazy"
+                 width="{{ v.img.w }}" height="{{ v.img.h }}"{% if v.img.cardpos %} style="object-position:{{ v.img.cardpos }}"{% endif %}>{% endif %}
+          </span>
+          <span class="ml-body">
+            <span class="ml-name">{{ nm(v) }}<i>{{ v.sci }}</i></span>
+            <span class="ml-tag">{{ v.tagline }}</span>
+          </span>
+          <span class="ml-meta">
+            <b class="rarity r{{ v.rank }}">{{ v.rlabel }}</b>
+            <span>{{ v.residency }}</span>
+          </span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <!-- ============ 整年都在 ============ -->
+  <section class="mon-sec mon-all" id="all">
+    <div class="mon-sec-h">
+      <h2>{{ T.mon.all_h|format(n_year) }}</h2>
+    </div>
+    <p class="mon-sec-sub">{{ T.mon.all_note }}</p>
+    <p class="mon-chips">
+      {% for v in year_list %}<a href="{{ pr }}bird/{{ v.slug }}.html">{{ nm(v) }}</a>{% endfor %}
+    </p>
+  </section>
+
+  <!-- ============ 翻期 ============ -->
+  <nav class="mon-foot" aria-label="{{ T.mon.index_title }}">
+    <a class="mf-prev" href="../{{ '%02d' % prev_m }}/">{{ m.icon('back') }} {{ prev_name }}</a>
+    <a class="mf-all" href="../">{{ T.mon.back }}</a>
+    <a class="mf-next" href="../{{ '%02d' % next_m }}/">{{ next_name }} {{ m.icon('arrow') }}</a>
+  </nav>
+
+  <p class="mon-src">{{ T.mon.src|format(total) }}</p>
+</div>
+
+{% endblock %}

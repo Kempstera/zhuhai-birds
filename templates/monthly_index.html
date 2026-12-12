@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block head %}
+{{ m.head(page_title, page_desc, og, root, canon, zh_url, en_url, hl, T.brand,
+          ogw, ogh, jsonld, feed, feed_title) }}
+{% endblock %}
+
+{% block content %}
+
+<section class="page-head mon-head">
+  <div class="wrap">
+    <p class="eyebrow">{{ T.mon.index_eyebrow }}</p>
+    <h1>{{ T.mon.index_h1|safe }}</h1>
+    <p class="lede">{{ T.mon.index_lede }}</p>
+  </div>
+</section>
+
+<div class="wrap mon-wrap">
+  <ul class="mon-grid">
+    {% for c in cards %}
+    <li>
+      <a class="mon-card{% if c.cur %} is-cur{% endif %}" href="{{ c.href }}">
+        <span class="mc-m">{{ '%02d' % c.mon }}</span>
+        <h2>{{ c.name }}{% if c.cur %}<em>{{ T.mon.cur }}</em>{% endif %}</h2>
+        <p class="mc-meta">{{ T.mon.card_meta|format(c.n_here, c.n_seas) }}</p>
+        <p class="mc-birds">{% for v in c.reps %}{{ v.name }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <p class="mon-src">{{ T.mon.src|format(total) }}</p>
+</div>
+
+{% endblock %}
