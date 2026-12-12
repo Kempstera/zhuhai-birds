@@ -972,24 +972,33 @@ def main():
 
         # 先算一遍每期的「代表鸟」，索引页要用
         mon_reps = {}
-        prev_reps = None
+        seen_trios = set()          # 已经用过的三个人名组合，避免两张卡一模一样
         for m in range(1, 13):
             f = mon_facts[m]
             # 预览取「只在此时」的名单，用月份做种子里轮转三个。
             # 不轮转的话 5—8 月的候鸟名单本来就一模一样，四张卡会显示成同样的
             # 三个人名，看着像生成错了——而事实是这四个月真的就是那五只。
             cands = vlist(f["seas"]) or vlist(f["here"])
+            # 只在「最容易遇到的前六只」里轮转：池子放到全名单的话，索引卡会随机
+            # 落到某只罕见种上，而卡片的用处是让人一眼认得出这页大概讲什么。
+            # 从第一位开始取，不打乱：池子按遇见率排过序，前三只就是「这个月最
+            # 容易撞见的候鸟」，这正是卡片该说的话。只有和前面的卡撞了才往后挪。
+            pool = cands[:6] or cands
             reps = []
-            if cands:
-                off = _seed("monrep", m) % len(cands)
-                rot = cands[off:] + cands[:off]
+            if pool:
+                off = 0
+                rot = pool[off:] + pool[:off]
                 reps = [v["slug"] for v in rot[:3]]
-            # 撞上上个月的三个人名时往后挪一格：连续两张一模一样的卡最刺眼。
-            if reps and reps == prev_reps and len(cands) > 3:
-                off = (off + 1) % len(cands)
-                rot = cands[off:] + cands[:off]
+            # 撞上已经出现过的人名组合就往后挪一格。实测 5—8 月的候鸟名单本来就
+            # 完全相同，不挪的话四张卡会印着同一行字；池子太小挪不出新组合时
+            # 就接受重复——那是数据本身的样子，不是排版出错。
+            for _ in range(len(pool)):
+                if tuple(reps) not in seen_trios:
+                    break
+                off = (off + 1) % len(pool)
+                rot = pool[off:] + pool[:off]
                 reps = [v["slug"] for v in rot[:3]]
-            prev_reps = reps
+            seen_trios.add(tuple(reps))
             for v in vlist(f["here"]):        # 万一不满三个，用整月名单补齐
                 if len(reps) >= 3:
                     break
