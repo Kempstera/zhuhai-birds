@@ -1,0 +1,24 @@
+{# 新年烟花：打开首页即绽放，并缓慢显出 HELLO 2027。
+   只在跨年窗口内出现（北京时间 2026-12-20 → 2027-01-16），过完年自动退场。
+   预览加 ?nyfx=1，关闭加 ?nyfx=0；逻辑在 static/nyfx.js。 #}
+<div class="nyfx" id="nyfx" role="dialog" aria-modal="true" aria-label="Happy New Year 2027">
+  <canvas class="nyfx__canvas" aria-hidden="true"></canvas>
+  <div class="nyfx__inner">
+    <p class="nyfx__eyebrow">HAPPY NEW YEAR</p>
+    <div class="nyfx__hello" aria-label="HELLO 2027">
+      <span class="nyfx__ch" style="--i:0" aria-hidden="true">H</span>
+      <span class="nyfx__ch" style="--i:1" aria-hidden="true">E</span>
+      <span class="nyfx__ch" style="--i:2" aria-hidden="true">L</span>
+      <span class="nyfx__ch" style="--i:3" aria-hidden="true">L</span>
+      <span class="nyfx__ch" style="--i:4" aria-hidden="true">O</span>
+      <span class="nyfx__gap" aria-hidden="true">&nbsp;</span>
+      <span class="nyfx__ch nyfx__ch--year" style="--i:5" aria-hidden="true">2</span>
+      <span class="nyfx__ch nyfx__ch--year" style="--i:6" aria-hidden="true">0</span>
+      <span class="nyfx__ch nyfx__ch--year" style="--i:7" aria-hidden="true">2</span>
+      <span class="nyfx__ch nyfx__ch--year" style="--i:8" aria-hidden="true">7</span>
+    </div>
+    <p class="nyfx__sub">{{ 'Birds of Zhuhai · 2027' if lang == 'en' else '珠海观鸟图鉴 · 2027' }}</p>
+  </div>
+  <p class="nyfx__hint">轻触任意处进入 · tap to enter</p>
+</div>
+<script src="{{ root }}static/nyfx.js?v=2027a" defer></script>

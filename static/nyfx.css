@@ -1,0 +1,195 @@
+/* 新年烟花覆盖层 · NYFX
+   字体自托管：Cormorant Garamond（高对比衬线）+ Cinzel（碑铭大写） */
+@font-face {
+  font-family: 'NYFX Cormorant';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/static/fonts/nyfx-cormorant-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'NYFX Cormorant';
+  font-style: italic;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/static/fonts/nyfx-cormorant-500i.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'NYFX Cinzel';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/static/fonts/nyfx-cinzel-400.woff2') format('woff2');
+}
+
+.nyfx {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  background:
+    radial-gradient(120% 85% at 50% 82%, rgba(255, 148, 76, 0.12), transparent 62%),
+    radial-gradient(150% 110% at 50% 42%, #141b36 0%, #0b1024 55%, #05070f 100%);
+  opacity: 1;
+  transition: opacity 1.5s ease;
+}
+.nyfx.is-on { display: flex; }
+.nyfx.is-out { opacity: 0; pointer-events: none; }
+
+.nyfx__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.nyfx__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 5vw;
+  text-align: center;
+  pointer-events: none;
+}
+
+.nyfx__eyebrow {
+  margin: 0 0 clamp(0.95rem, 2.4vw, 1.7rem);
+  font-family: 'NYFX Cinzel', 'Trajan Pro', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  font-size: clamp(0.66rem, 1.45vw, 0.95rem);
+  font-weight: 400;
+  letter-spacing: 0.64em;
+  text-indent: 0.64em;
+  color: #ffe7b8;
+  text-shadow: 0 0 18px rgba(255, 190, 110, 0.42);
+  opacity: 0;
+  animation: nyfx-fade 1.5s ease 0.5s both;
+}
+
+.nyfx__hello {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: nowrap;
+  font-family: 'NYFX Cormorant', 'Cormorant Garamond', 'Didot', 'Bodoni 72', Georgia, 'Times New Roman', serif;
+  font-weight: 500;
+  font-size: clamp(3.1rem, 13.2vw, 9rem);
+  line-height: 0.98;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.nyfx__ch {
+  display: inline-block;
+  background: linear-gradient(180deg, #fffaf0 0%, #ffe9bd 38%, #f5c06a 74%, #e39a4c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgba(255, 186, 96, 0.32)) drop-shadow(0 6px 24px rgba(0, 0, 0, 0.55));
+  opacity: 0;
+  transform: translateY(22px);
+  animation: nyfx-letter 1.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(0.95s + var(--i) * 0.24s);
+}
+.nyfx__ch--year {
+  font-style: italic;
+  letter-spacing: 0;
+  padding-right: 0.05em;
+}
+
+.nyfx__gap {
+  display: inline-block;
+  width: 0.3em;
+}
+
+.nyfx__sub {
+  margin: clamp(1.05rem, 2.8vw, 1.9rem) 0 0;
+  font-family: 'NYFX Cormorant', 'Cormorant Garamond', 'Songti SC', 'STSong', 'Noto Serif SC', Georgia, serif;
+  font-size: clamp(0.86rem, 1.75vw, 1.12rem);
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  color: rgba(255, 241, 214, 0.84);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  animation: nyfx-fade 1.8s ease 4.7s both;
+}
+.nyfx__sub::before {
+  content: '';
+  display: block;
+  width: clamp(110px, 22vw, 190px);
+  height: 1px;
+  margin: 0 auto clamp(0.85rem, 2vw, 1.25rem);
+  background: linear-gradient(90deg, transparent, rgba(255, 214, 146, 0.75), transparent);
+  opacity: 0;
+  animation: nyfx-rule 1.8s ease 4.5s both;
+}
+
+.nyfx__hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(1.4rem, 4.5vh, 2.8rem);
+  margin: 0;
+  text-align: center;
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  color: rgba(255, 244, 222, 0.44);
+  opacity: 0;
+  animation: nyfx-fade 1.6s ease 2.8s both;
+}
+
+@keyframes nyfx-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes nyfx-letter {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.96);
+    filter: blur(12px) drop-shadow(0 0 0 rgba(255, 186, 96, 0));
+  }
+  55% { opacity: 1; }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0) drop-shadow(0 0 22px rgba(255, 186, 96, 0.32)) drop-shadow(0 6px 24px rgba(0, 0, 0, 0.55));
+  }
+}
+@keyframes nyfx-rule {
+  from { opacity: 0; transform: scaleX(0.2); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+
+/* 关掉动效：不放烟花、不逐字浮现，直接给一张安静的新年卡 */
+.nyfx--reduced .nyfx__ch {
+  animation: nyfx-fade 0.9s ease both;
+  transform: none;
+  filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.5));
+}
+.nyfx--reduced .nyfx__eyebrow,
+.nyfx--reduced .nyfx__sub,
+.nyfx--reduced .nyfx__sub::before,
+.nyfx--reduced .nyfx__hint {
+  animation: nyfx-fade 0.9s ease both;
+}
+.nyfx--reduced .nyfx__hint { display: none; }
+
+@media (max-width: 560px) {
+  .nyfx__eyebrow { letter-spacing: 0.46em; text-indent: 0.46em; }
+  .nyfx__sub { letter-spacing: 0.24em; text-indent: 0.24em; }
+}
+@media (max-width: 380px) {
+  .nyfx__hello { font-size: 2.9rem; letter-spacing: 0.03em; }
+}

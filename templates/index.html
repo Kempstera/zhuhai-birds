@@ -4,6 +4,7 @@
 {% block head %}
 {{ m.head(page_title, page_desc, hero.og_image, root, canon, zh_url, en_url, hl, T.brand,
           hero.og_w, hero.og_h, jsonld) }}
+<link rel="stylesheet" href="{{ root }}static/nyfx.css?v=2027a">
 {% endblock %}
 
 {% block content %}
@@ -248,4 +249,5 @@
   </p>
 </div>
 
+{% include "_nyfx.html" %}
 {% endblock %}
